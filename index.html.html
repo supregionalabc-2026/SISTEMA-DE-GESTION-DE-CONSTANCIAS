@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Constancias de Salud · Departamento de Enfermería de la CDMX IMSS Bienestar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lectura automática de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Gráficos históricos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Exportación a libro Excel (.xlsx) multi-hoja -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        imss: {
+                            green: '#0b5d42',
+                            dark: '#073f2d',
+                            guinda: '#691c32',
+                            gold: '#bc955c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f5;
+        }
+        /* Marca de agua diagonal institucional */
+        .watermark-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+            opacity: 0.04;
+            background-image: repeating-linear-gradient(
+                -30deg,
+                transparent,
+                transparent 180px,
+                rgba(11, 93, 66, 0.35) 180px,
+                rgba(11, 93, 66, 0.35) 182px
+            );
+        }
+        .watermark-text {
+            position: fixed;
+            inset: -50%;
+            width: 200%;
+            height: 200%;
+            pointer-events: none;
+            z-index: 0;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4rem;
+            transform: rotate(-28deg);
+            opacity: 0.045;
+            user-select: none;
+        }
+        .watermark-text span {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #0b5d42;
+            letter-spacing: 0.12em;
+            white-space: nowrap;
+            text-align: center;
+        }
+        .toast-enter { animation: slideIn 0.25s ease-out; }
+        @keyframes slideIn {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Marca de agua -->
+    <div class="watermark-overlay"></div>
+    <div class="watermark-text" aria-hidden="true">
+        <span>IMSS BIENESTAR CDMX</span><span>ENFERMERÍA</span><span>IMSS BIENESTAR CDMX</span><span>ENFERMERÍA</span>
+        <span>ENFERMERÍA</span><span>IMSS BIENESTAR CDMX</span><span>ENFERMERÍA</span><span>IMSS BIENESTAR CDMX</span>
+        <span>IMSS BIENESTAR CDMX</span><span>ENFERMERÍA</span><span>IMSS BIENESTAR CDMX</span><span>ENFERMERÍA</span>
+        <span>ENFERMERÍA</span><span>IMSS BIENESTAR CDMX</span><span>ENFERMERÍA</span><span>IMSS BIENESTAR CDMX</span>
+    </div>
+
+    <!-- Barra Superior Institucional -->
+    <header class="sticky top-0 z-30 bg-imss-green text-white shadow-md border-b-4 border-imss-gold">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+            <button onclick="goHome()" class="flex items-center gap-3 text-left group">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/25 group-hover:bg-white/25 transition">
+                    <svg class="w-6 h-6 text-imss-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">Constancias de Salud</p>
+                    <p class="text-[11px] sm:text-xs text-imss-gold font-semibold">Departamento de Enfermería de la CDMX IMSS Bienestar</p>
+                </div>
+            </button>
+            <div id="headerSession" class="flex items-center gap-2"></div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- VISTA 1: MENÚ PRINCIPAL (Solo título + Departamento de Enfermería de la CDMX IMSS Bienestar) -->
+        <section id="viewHome" class="space-y-8">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-10 text-center">
+                <h1 class="text-2xl sm:text-4xl font-extrabold text-imss-green tracking-tight">
+                    Sistema de Control de Constancias de Salud
+                </h1>
+                <p class="mt-2 text-sm sm:text-lg font-bold text-imss-guinda">
+                    Departamento de Enfermería de la CDMX IMSS Bienestar
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                <!-- Personal Operativo -->
+                <button onclick="openOperativo()" class="group bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:border-imss-green hover:shadow-lg transition text-left flex flex-col">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-imss-green flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">Personal Operativo</h2>
+                    <p class="text-xs text-slate-500 mt-1 flex-1">Carga de constancias PDF sin clave. Lectura automática y renombrado por sufijo.</p>
+                    <span class="mt-4 inline-flex items-center text-xs font-bold text-imss-green">Ingresar →</span>
+                </button>
+
+                <!-- Personal Directivo -->
+                <button onclick="openAuthModal('directivo')" class="group bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:border-imss-guinda hover:shadow-lg transition text-left flex flex-col">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-imss-guinda flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">Personal Directivo</h2>
+                    <p class="text-xs text-slate-500 mt-1 flex-1">Acceso por Región, Unidad Médica y Contraseña de 8 caracteres.</p>
+                    <span class="mt-4 inline-flex items-center text-xs font-bold text-imss-guinda">Ingresar →</span>
+                </button>
+
+                <!-- Personal Regional -->
+                <button onclick="openAuthModal('regional')" class="group bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:border-imss-gold hover:shadow-lg transition text-left flex flex-col">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">Personal Regional</h2>
+                    <p class="text-xs text-slate-500 mt-1 flex-1">Unidades asignadas (Región 1–14), edición de plantilla y acceso directo a portales.</p>
+                    <span class="mt-4 inline-flex items-center text-xs font-bold text-amber-700">Ingresar →</span>
+                </button>
+
+                <!-- Personal Estatal -->
+                <button onclick="openAuthModal('estatal')" class="group bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:border-slate-800 hover:shadow-lg transition text-left flex flex-col">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">Personal Estatal</h2>
+                    <p class="text-xs text-slate-500 mt-1 flex-1">Cumplimiento de las 14 Regiones, 267 unidades, Usuarios y Claves y descargas Excel.</p>
+                    <span class="mt-4 inline-flex items-center text-xs font-bold text-slate-800">Ingresar →</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- VISTA 2: PERSONAL OPERATIVO -->
+        <section id="viewOperativo" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-extrabold text-imss-green">Carga de Constancias · Personal Operativo</h2>
+                    <p class="text-xs text-slate-500">El archivo PDF se leerá automáticamente y se renombrará con el sufijo y número consecutivo del tema.</p>
+                </div>
+                <button onclick="goHome()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">← Menú Principal</button>
+            </div>
+
+            <form id="formUpload" onsubmit="handleUploadSubmit(event)" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">1. Región Operativa *</label>
+                        <select id="opRegion" onchange="populateUnitsSelect('opRegion','opUnit')" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-imss-green outline-none"></select>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">2. Unidad Médica (267 unidades) *</label>
+                        <select id="opUnit" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-imss-green outline-none"></select>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">3. Nombre Completo (Apellido Paterno, Materno y Nombre(s)) *</label>
+                        <input id="opName" type="text" required placeholder="Ej. HERNÁNDEZ MARTÍNEZ GUADALUPE" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm uppercase focus:ring-2 focus:ring-imss-green outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">4. Cargo / Puesto Jerárquico *</label>
+                        <select id="opRole" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-imss-green outline-none">
+                            <option value="1">1. Jefe de Enfermeras</option>
+                            <option value="2">2. Subjefe de Enfermería</option>
+                            <option value="3">3. Jefe de Enseñanza de Enfermería</option>
+                            <option value="4">4. Gestora del Cuidado</option>
+                            <option value="5" selected>5. Personal Operativo (Enfermera/o Asistencial)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">5. Sufijo / Hoja del Tablero *</label>
+                        <select id="opSuffix" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-imss-green outline-none">
+                            <option value="EMO">EMO · Emergencia Obstétrica</option>
+                            <option value="PRES">PRES · Prescripción</option>
+                            <option value="ROLA">ROLA · Rol Ampliado</option>
+                            <option value="SIESABI">SIESABI · Cursos Obligatorios</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">6. Archivo PDF de Constancia *</label>
+                        <input id="opFile" type="file" accept="application/pdf" onchange="readPdfMetadata(this)" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">7. Fecha de Realización *</label>
+                        <input id="opDate" type="date" onchange="checkExpirationBanner()" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-imss-green outline-none">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">8. Título del Curso / Constancia *</label>
+                        <input id="opCourse" type="text" required placeholder="Se autocompleta al leer el PDF o puedes escribirlo" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-imss-green outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">9. Horas</label>
+                        <input id="opHours" type="number" min="1" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-imss-green outline-none">
+                    </div>
+                </div>
+
+                <!-- Alerta de Constancia Vencida -->
+                <div id="expiredAlert" class="hidden rounded-2xl bg-red-50 border-2 border-red-400 p-4 text-red-800 text-sm font-extrabold text-center">
+                    CONSTANCIA VENCIDA FAVOR DE ACTUALIZAR SU CONSTANCIA
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                    <p id="pdfReadStatus" class="text-xs text-slate-500">Esperando archivo PDF...</p>
+                    <button type="submit" class="px-6 py-3 rounded-xl bg-imss-green hover:bg-imss-dark text-white text-sm font-bold shadow-sm transition">
+                        Registrar y Renombrar Constancia
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- VISTA 3: PERSONAL DIRECTIVO -->
+        <section id="viewDirectivo" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="dirRegionBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-imss-gold/20 text-amber-900"></span>
+                        <span id="dirLevelBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-imss-green"></span>
+                    </div>
+                    <h2 id="dirUnitTitle" class="text-xl font-extrabold text-slate-900 mt-1"></h2>
+                    <p id="dirCluesText" class="text-xs text-slate-500"></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnBackToRegion" onclick="returnFromDirectivo()" class="hidden px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">← Volver a mi Región</button>
+                    <button onclick="openChartModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Histórico</button>
+                    <button onclick="copyUnitTableroTSV()" class="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold">Copiar p/ Sheets</button>
+                    <button onclick="exportDirectorExcelWorkbook()" class="px-4 py-2 rounded-xl bg-imss-green hover:bg-imss-dark text-white text-xs font-bold shadow-sm">Excel (.xlsx) Unidad</button>
+                </div>
+            </div>
+
+            <!-- Alerta < 30% y correo día 20 -->
+            <div id="dirLowAlert" class="hidden rounded-2xl bg-red-50 border border-red-300 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs sm:text-sm font-bold text-red-800">
+                    ⚠️ Cumplimiento global inferior al 30%. Corte mensual programado para el día 20 de cada mes.
+                </div>
+                <button onclick="sendDay20AlertEmail()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Enviar Alerta Ahora</button>
+            </div>
+
+            <!-- Tarjetas de Plantilla -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Total de Plantilla (100%)</p>
+                    <p id="dirTotalPlantilla" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <p class="text-xs font-bold text-emerald-700 uppercase">Plantilla Capacitada</p>
+                    <p id="dirCapacitada" class="text-3xl font-extrabold text-imss-green mt-1">0 (0%)</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <p class="text-xs font-bold text-rose-700 uppercase">Plantilla Faltante</p>
+                    <p id="dirFaltante" class="text-3xl font-extrabold text-imss-guinda mt-1">0 (0%)</p>
+                </div>
+            </div>
+
+            <!-- Tabla de Constancias por Jerarquía -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-slate-800">Constancias Registradas (Ordenadas de Jefe de Enfermeras hacia abajo)</h3>
+                    <span id="dirRecordsCount" class="text-xs font-bold text-slate-500">0 registros</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 text-slate-600 uppercase">
+                            <tr>
+                                <th class="p-3">#</th>
+                                <th class="p-3">Nombre</th>
+                                <th class="p-3">Cargo</th>
+                                <th class="p-3">Sufijo</th>
+                                <th class="p-3">Curso</th>
+                                <th class="p-3">Fecha</th>
+                                <th class="p-3">Archivo / Link</th>
+                                <th class="p-3">Estatus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dirTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Buzón de Notas Directivo -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <h3 class="text-sm font-bold text-slate-800">Buzón de Notas e Indicaciones</h3>
+                <div id="dirNotesList" class="space-y-2 max-h-40 overflow-y-auto"></div>
+                <div class="flex gap-2">
+                    <input id="dirNoteInput" type="text" placeholder="Escribe una nota o indicación..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    <button onclick="addNote('dir')" class="px-4 py-2 rounded-xl bg-imss-green text-white text-xs font-bold">Guardar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 4: PERSONAL REGIONAL -->
+        <section id="viewRegional" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 id="regTitle" class="text-xl font-extrabold text-amber-800"></h2>
+                    <p class="text-xs text-slate-500">Edita el Total de Plantilla por unidad o selecciona cualquier unidad para abrir su Portal Directivo.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="openChartModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Histórico</button>
+                    <button onclick="goHome()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">← Menú</button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 text-slate-600 uppercase">
+                            <tr>
+                                <th class="p-3">Unidad Médica</th>
+                                <th class="p-3">Nivel</th>
+                                <th class="p-3 text-center">Plantilla (Editable)</th>
+                                <th class="p-3 text-center">Global</th>
+                                <th class="p-3 text-center">EMO</th>
+                                <th class="p-3 text-center">PRES</th>
+                                <th class="p-3 text-center">ROLA</th>
+                                <th class="p-3 text-center">SIESABI</th>
+                                <th class="p-3 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="regUnitsBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 5: PERSONAL ESTATAL -->
+        <section id="viewEstatal" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Tablero Estatal · IMSS-Bienestar CDMX</h2>
+                    <p class="text-xs text-slate-500">Cumplimiento por sufijo en las 14 Regiones Operativas (267 unidades médicas).</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="openUsersModal()" class="px-4 py-2 rounded-xl bg-imss-guinda hover:opacity-90 text-white text-xs font-bold shadow-sm">Usuarios y Claves</button>
+                    <button onclick="openChartModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Histórico</button>
+                    <button onclick="goHome()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">← Menú</button>
+                </div>
+            </div>
+
+            <!-- Gráficas Estatales: Global General y por Región -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="text-sm font-extrabold text-slate-800">Cumplimiento Global General</h3>
+                    <p id="estatalGlobalSummaryText" class="text-[11px] text-slate-500 mb-3">Cargando...</p>
+                    <div class="h-56 relative">
+                        <canvas id="estatalGlobalChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 lg:col-span-2 flex flex-col">
+                    <h3 class="text-sm font-extrabold text-slate-800">Cumplimiento Global por Región (1 a 14)</h3>
+                    <p class="text-[11px] text-slate-500 mb-3">Comparativa porcentual de avance por Región Operativa.</p>
+                    <div class="h-56 relative">
+                        <canvas id="estatalRegionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla Región 1 a 14 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800">Cumplimiento por Sufijo por Región (Haz clic en una región para desplegar sus unidades)</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 text-slate-600 uppercase">
+                            <tr>
+                                <th class="p-3">Región Operativa</th>
+                                <th class="p-3 text-center">Unidades</th>
+                                <th class="p-3 text-center">Plantilla</th>
+                                <th class="p-3 text-center">Global</th>
+                                <th class="p-3 text-center">EMO</th>
+                                <th class="p-3 text-center">PRES</th>
+                                <th class="p-3 text-center">ROLA</th>
+                                <th class="p-3 text-center">SIESABI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="estatalRegionsBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Detalle desplegable de unidades de la región seleccionada -->
+            <div id="estatalRegionDetail" class="hidden bg-white rounded-2xl shadow-sm border-2 border-imss-green/30 overflow-hidden">
+                <div class="p-4 bg-emerald-50 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="estatalDetailTitle" class="text-sm font-extrabold text-imss-green"></h3>
+                    <button onclick="document.getElementById('estatalRegionDetail').classList.add('hidden')" class="text-xs font-bold text-slate-600 hover:text-slate-900">Cerrar ×</button>
+                </div>
+                <!-- Gráfica de cumplimiento por cada unidad de la región seleccionada -->
+                <div class="p-4 border-b border-slate-200 bg-white">
+                    <h4 class="text-xs font-extrabold text-slate-700 mb-2">Gráfica de Cumplimiento por Unidad Médica</h4>
+                    <div id="estatalUnitChartWrap" class="h-64 relative">
+                        <canvas id="estatalUnitChart"></canvas>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 text-slate-600 uppercase">
+                            <tr>
+                                <th class="p-3">Unidad Médica</th>
+                                <th class="p-3">Nivel</th>
+                                <th class="p-3 text-center">Plantilla</th>
+                                <th class="p-3 text-center">Global</th>
+                                <th class="p-3 text-center">EMO</th>
+                                <th class="p-3 text-center">PRES</th>
+                                <th class="p-3 text-center">ROLA</th>
+                                <th class="p-3 text-center">SIESABI</th>
+                                <th class="p-3 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="estatalDetailBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: ACCESO (DIRECTIVO 3 PASOS / REGIONAL / ESTATAL USUARIO + CLAVE) -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="authTitle" class="text-lg font-extrabold text-slate-900">Acceso</h3>
+                <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">×</button>
+            </div>
+            <div id="authFields" class="space-y-3"></div>
+            <p id="authError" class="hidden text-xs font-bold text-red-600"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeAuthModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancelar</button>
+                <button onclick="submitAccessAuth()" class="px-5 py-2 rounded-xl bg-imss-green text-white text-xs font-bold">Ingresar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: HISTÓRICO MENSUAL -->
+    <div id="chartModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Histórico Mensual de Cumplimiento</h3>
+                <button onclick="document.getElementById('chartModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold text-xl">×</button>
+            </div>
+            <div class="h-64">
+                <canvas id="historyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: USUARIOS Y CLAVES (EXCLUSIVO ESTATAL) -->
+    <div id="usersModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-5 bg-imss-guinda text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-extrabold">Gestión de Usuarios y Contraseñas</h3>
+                    <p class="text-xs text-white/80">Edita claves de Estatal, 14 Regiones y 267 Unidades, o genera nuevos usuarios.</p>
+                </div>
+                <button onclick="document.getElementById('usersModal').classList.add('hidden')" class="text-white/80 hover:text-white font-bold text-2xl">×</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-6">
+                <!-- Clave Estatal -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-slate-700">Acceso Maestro Personal Estatal</p>
+                        <p class="text-[11px] text-slate-500">Usuario por defecto: <strong>ESTATAL</strong></p>
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="cfgEstatalPass" type="text" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-mono">
+                        <button onclick="saveEstatalPass()" class="px-3 py-1.5 rounded-xl bg-imss-green text-white text-xs font-bold">Guardar</button>
+                    </div>
+                </div>
+
+                <!-- Regiones 1 a 14 -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-sm font-extrabold text-slate-800">Contraseñas por Región Operativa (1 a 14)</h4>
+                        <button onclick="exportRegionsPasswordsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Descargar Excel</button>
+                    </div>
+                    <div id="cfgRegionsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+                </div>
+
+                <!-- Nuevos Usuarios -->
+                <div class="space-y-3 border-t border-slate-200 pt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-sm font-extrabold text-slate-800">Generar Nuevo Usuario Personalizado</h4>
+                        <button onclick="exportCustomUsersCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Descargar Excel</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <input id="newUsrName" type="text" placeholder="Usuario / Nombre" class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        <select id="newUsrRole" class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <option value="estatal">Estatal</option>
+                            <option value="regional">Regional</option>
+                            <option value="directivo">Directivo</option>
+                        </select>
+                        <input id="newUsrPass" type="text" placeholder="Contraseña" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono">
+                        <button onclick="createCustomUser()" class="rounded-xl bg-imss-green text-white text-xs font-bold py-2">+ Crear Usuario</button>
+                    </div>
+                    <div id="customUsersList" class="space-y-1 text-xs"></div>
+                </div>
+
+                <!-- 267 Unidades -->
+                <div class="space-y-2 border-t border-slate-200 pt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-sm font-extrabold text-slate-800">Directorio Completo de Unidades (267) y Contraseñas de 8 Caracteres</h4>
+                        <div class="flex gap-2">
+                            <button onclick="copyUnitsPasswordsTSV()" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Copiar p/ Sheets</button>
+                            <button onclick="exportUnitsPasswordsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Descargar Excel</button>
+                        </div>
+                    </div>
+                    <div class="max-h-72 overflow-y-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 sticky top-0 text-slate-600 uppercase">
+                                <tr>
+                                    <th class="p-2">Región</th>
+                                    <th class="p-2">Nivel</th>
+                                    <th class="p-2">Unidad Médica</th>
+                                    <th class="p-2">Contraseña (8 car.)</th>
+                                    <th class="p-2"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="cfgUnitsTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor Toast -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const ROLE_LABELS = {
+            1: 'Jefe de Enfermeras',
+            2: 'Subjefe de Enfermería',
+            3: 'Jefe de Enseñanza de Enfermería',
+            4: 'Gestora del Cuidado',
+            5: 'Personal Operativo'
+        };
+
+        const SIESABI_COURSES = [
+            '1. Modelo de Atención a la Salud para el Bienestar (MAS-B)',
+            '2. Implementación de las Acciones Esenciales para la Seguridad del Paciente',
+            '3. Interculturalidad en salud',
+            '4. Programa de Vacunación Universal (PVU) en las unidades de salud del OPD IM SS BIENESTAR',
+            '5. Introducción a la Atención Primaria a la Salud',
+            '6. Guía de intervención mhGAP en salud mental (ENLASAME)',
+            '7. Trato Digno en los Servicios de Salud',
+            '8. Prevención de IAAS desde la gestión y coordinación interinstitucional en México',
+            '9. Atención de Enfermería en Primer Nivel',
+            '10. Introducción al SAI',
+            '11. La Buena Clínica Oncológica',
+            '12. Protocolos Nacionales de Atención Médica',
+            '13. Liderazgo a través del Conocimiento',
+            '14. MOCEBPASS'
+        ];
+
+        // Catálogo oficial completo de las 267 unidades médicas con contraseña de 8 caracteres
+        const UNITS_CATALOG = [
+            { id: 'U1', region: 1, level: 'Segundo Nivel', name: 'Hospital Materno Infantil Cuautepec', pass: 'HoMa2221' },
+            { id: 'U2', region: 1, level: 'Segundo Nivel', name: 'Hospital Oncologico para la Mujer Ciudad de México', pass: 'HoOn2960' },
+            { id: 'U3', region: 1, level: 'Segundo Nivel', name: 'Hospital General Ticoman', pass: 'HoGe3699' },
+            { id: 'U4', region: 1, level: 'Primer Nivel', name: 'C.S.T-I ARBOLEDAS DE CUAUTEPEC', pass: 'ArCu4438' },
+            { id: 'U5', region: 1, level: 'Primer Nivel', name: 'C.S.T-I LOMAS DE CUAUTEPEC', pass: 'LoCu5177' },
+            { id: 'U6', region: 1, level: 'Primer Nivel', name: 'C.S.T-I COCOYOTES', pass: 'CoXX5916' },
+            { id: 'U7', region: 1, level: 'Primer Nivel', name: 'C.S.T-I FELIPE BERRIOZÁBAL', pass: 'FeBe6655' },
+            { id: 'U8', region: 1, level: 'Primer Nivel', name: 'C.S.T-I MALACATES PONDEROSA', pass: 'MaPo7394' },
+            { id: 'U9', region: 1, level: 'Primer Nivel', name: 'C.S.T-I TLALPEXCO', pass: 'TlXX8133' },
+            { id: 'U10', region: 1, level: 'Primer Nivel', name: 'C.S.T-I BARRÍO SAN JUAN TICOMÁN', pass: 'BaSa8872' },
+            { id: 'U11', region: 1, level: 'Primer Nivel', name: 'C.S.T-I CASTILLO GRANDE', pass: 'CaGr9611' },
+            { id: 'U12', region: 1, level: 'Primer Nivel', name: 'C.S.T-I COMPOSITORES MEXICANOS', pass: 'CoMe1350' },
+            { id: 'U13', region: 1, level: 'Primer Nivel', name: 'C.S.T-I DIANA LAURA RÍOJAS DE COLOSIO', pass: 'DiLa2089' },
+            { id: 'U14', region: 1, level: 'Primer Nivel', name: 'C.S.T-I LA PASTORA', pass: 'PaXX2828' },
+            { id: 'U15', region: 1, level: 'Primer Nivel', name: 'C.S.T-III DR. RAFAEL RAMÍREZ SUÁREZ', pass: 'RaRa3567' },
+            { id: 'U16', region: 1, level: 'Primer Nivel', name: 'C.S.T-III PALMATITLA', pass: 'PaXX4306' },
+            { id: 'U17', region: 1, level: 'Primer Nivel', name: 'C.S.T-II VALLE MADERO', pass: 'VaMa5045' },
+            { id: 'U18', region: 2, level: 'Tercer Nivel', name: 'Hospital Pediátrico San Juan de Aragón', pass: 'HoPe5784' },
+            { id: 'U19', region: 2, level: 'Tercer Nivel', name: 'Hospital Pediátrico Villa', pass: 'HoPe6523' },
+            { id: 'U20', region: 2, level: 'Segundo Nivel', name: 'Hospital General La Villa', pass: 'HoGe7262' },
+            { id: 'U21', region: 2, level: 'Primer Nivel', name: 'C.S.T-I SAN JUAN DE ARAGÓN 6TA. SECCIÓN', pass: 'SaJu8001' },
+            { id: 'U22', region: 2, level: 'Primer Nivel', name: 'C.S.T-I CABO BUENA ESPERANZA', pass: 'CaBu8740' },
+            { id: 'U23', region: 2, level: 'Primer Nivel', name: 'C.S.T-I GERTRUDIS SÁNCHEZ', pass: 'GeSa9479' },
+            { id: 'U24', region: 2, level: 'Primer Nivel', name: 'C.S.T-I SAN JUAN DE ARAGÓN 1A. SECCIÓN', pass: 'SaJu1218' },
+            { id: 'U25', region: 2, level: 'Primer Nivel', name: 'C.S.T-II NARCISO BASSOLS', pass: 'NaBa1957' },
+            { id: 'U26', region: 2, level: 'Primer Nivel', name: 'C.S.T-I NUEVA ATZACOALCO', pass: 'NuAt2696' },
+            { id: 'U27', region: 2, level: 'Primer Nivel', name: 'C.S.T-I PROVIDENCIA', pass: 'PrXX3435' },
+            { id: 'U28', region: 2, level: 'Primer Nivel', name: 'C.S.T-II LA MALINCHE', pass: 'MaXX4174' },
+            { id: 'U29', region: 2, level: 'Primer Nivel', name: 'C.S.T-II GERTRUDIS SÁNCHEZ', pass: 'GeSa4913' },
+            { id: 'U30', region: 2, level: 'Primer Nivel', name: 'C.S.T-II PRADERA', pass: 'PrXX5652' },
+            { id: 'U31', region: 2, level: 'Primer Nivel', name: 'C.S.T-II 25 DE JULIO', pass: 'JuXX6391' },
+            { id: 'U32', region: 2, level: 'Primer Nivel', name: 'C.S.T-II GABRIEL HERNÁNDEZ', pass: 'GaHe7130' },
+            { id: 'U33', region: 2, level: 'Primer Nivel', name: 'C.S.T-III DR. GABRIEL GARZÓN COSSA', pass: 'GaGa7869' },
+            { id: 'U34', region: 2, level: 'Primer Nivel', name: 'C.S.T-III DR. MANUEL CÁRDENAS DE LA VEGA', pass: 'MaCa8608' },
+            { id: 'U35', region: 2, level: 'Primer Nivel', name: 'C.S.T-III NUEVA ATZACOALCO', pass: 'NuAt9347' },
+            { id: 'U36', region: 2, level: 'Primer Nivel', name: 'C.S.T-II LA ESMERALDA', pass: 'EsXX1086' },
+            { id: 'U37', region: 3, level: 'Tercer Nivel', name: 'Hospital Pediátrico Azcapotzalco', pass: 'HoPe1825' },
+            { id: 'U38', region: 3, level: 'Tercer Nivel', name: 'Hospital Pediátrico Legaría', pass: 'HoPe2564' },
+            { id: 'U39', region: 3, level: 'Tercer Nivel', name: 'Hospital Pediátrico Tacubaya', pass: 'HoPe3303' },
+            { id: 'U40', region: 3, level: 'Segundo Nivel', name: 'Hospital Materno Infantil Nicolás M. Cedillo', pass: 'HoMa4042' },
+            { id: 'U41', region: 3, level: 'Segundo Nivel', name: 'Hospital General Rubén Leñero', pass: 'HoGe4781' },
+            { id: 'U42', region: 3, level: 'Segundo Nivel', name: 'Centro Especializado en Medicina Integrativa', pass: 'CeEs5520' },
+            { id: 'U43', region: 3, level: 'Segundo Nivel', name: 'UNEME E.C. México España', pass: 'MeEs6259' },
+            { id: 'U44', region: 3, level: 'Primer Nivel', name: 'C.S.T-I PROHOGAR', pass: 'PrXX6998' },
+            { id: 'U45', region: 3, level: 'Primer Nivel', name: 'C.S.T-I SAN MIGUEL AMANTLA', pass: 'SaMi7737' },
+            { id: 'U46', region: 3, level: 'Primer Nivel', name: 'C.S.T-I SAN PEDRO XALPA', pass: 'SaPe8476' },
+            { id: 'U47', region: 3, level: 'Primer Nivel', name: 'C.S.T-I SANTA CATARINA', pass: 'SaCa9215' },
+            { id: 'U48', region: 3, level: 'Primer Nivel', name: 'C.S.T-I SANTA INÉS', pass: 'SaIn9954' },
+            { id: 'U49', region: 3, level: 'Primer Nivel', name: 'C.S.T-I TLATILCO', pass: 'TlXX1693' },
+            { id: 'U50', region: 3, level: 'Primer Nivel', name: 'C.S.T-I REYNOSA', pass: 'ReXX2432' },
+            { id: 'U51', region: 3, level: 'Primer Nivel', name: 'C.S.T-I SANTA BÁRBARA', pass: 'SaBa3171' },
+            { id: 'U52', region: 3, level: 'Primer Nivel', name: 'C.S.T-I 23 DE ABRIL', pass: 'AbXX3910' },
+            { id: 'U53', region: 3, level: 'Primer Nivel', name: 'C.S.T-II TEZOZOMOC', pass: 'TeXX4649' },
+            { id: 'U54', region: 3, level: 'Primer Nivel', name: 'C.S.T-III DR. MANUEL MARTÍNEZ BAEZ', pass: 'MaMa5388' },
+            { id: 'U55', region: 3, level: 'Primer Nivel', name: 'C.S.T-II EL ARENAL', pass: 'ElAr6127' },
+            { id: 'U56', region: 3, level: 'Primer Nivel', name: 'C.S.T-III SANTIAGO AHUIZOTLA', pass: 'SaAh6866' },
+            { id: 'U57', region: 3, level: 'Primer Nivel', name: 'C.S.T-III DR. GALO SOBERÓN Y PARRA', pass: 'GaSo7605' },
+            { id: 'U58', region: 3, level: 'Primer Nivel', name: 'C.S.T-III MANUEL GONZÁLEZ RIVERA', pass: 'MaGo8344' },
+            { id: 'U59', region: 3, level: 'Primer Nivel', name: 'C.S.T-II DR. MANUEL GUTIÉRREZ ZAVALA', pass: 'MaGu9083' },
+            { id: 'U60', region: 3, level: 'Primer Nivel', name: 'C.S.T-III LAGO CARDIEL', pass: 'LaCa9822' },
+            { id: 'U61', region: 3, level: 'Primer Nivel', name: 'C.S.T-III MÉXICO-ESPAÑA', pass: 'MeEs1561' },
+            { id: 'U62', region: 4, level: 'Tercer Nivel', name: 'Hospital Pediátrico Iztacalco', pass: 'HoPe2300' },
+            { id: 'U63', region: 4, level: 'Tercer Nivel', name: 'Hospital Pediátrico Moctezuma', pass: 'HoPe3039' },
+            { id: 'U64', region: 4, level: 'Tercer Nivel', name: 'Hospital Materno Infantil Inguarán', pass: 'HoMa3778' },
+            { id: 'U65', region: 4, level: 'Segundo Nivel', name: 'Hospital General Balbuena', pass: 'HoGe4517' },
+            { id: 'U66', region: 4, level: 'Segundo Nivel', name: 'Clínica Hospital Especialidades Toxicológicas Venustiano Carranza', pass: 'ClHo5256' },
+            { id: 'U67', region: 4, level: 'Segundo Nivel', name: 'Clínica de Geriatría', pass: 'ClGe5995' },
+            { id: 'U68', region: 4, level: 'Segundo Nivel', name: 'UNEME E.C. Beatríz Velasco', pass: 'BeVe6734' },
+            { id: 'U69', region: 4, level: 'Primer Nivel', name: 'C.S.T-III DR. LUIS MAZZOTTI GALINDO', pass: 'LuMa7473' },
+            { id: 'U70', region: 4, level: 'Primer Nivel', name: 'C.S.T-II RAMOS MILLÁN', pass: 'RaMi8212' },
+            { id: 'U71', region: 4, level: 'Primer Nivel', name: 'C.S.T-III DR. MANUEL PESQUEIRA', pass: 'MaPe8951' },
+            { id: 'U72', region: 4, level: 'Primer Nivel', name: 'C.S.T-III 2 DE OCTUBRE', pass: 'OcXX9690' },
+            { id: 'U73', region: 4, level: 'Primer Nivel', name: 'C.S.T-III DR. JOSÉ ZOZAYA', pass: 'JoZo1429' },
+            { id: 'U74', region: 4, level: 'Primer Nivel', name: 'C.S.T-III DR. JOSÉ MA. RODRÍGUEZ', pass: 'JoMa2168' },
+            { id: 'U75', region: 4, level: 'Primer Nivel', name: 'C.S.T-I AMPLIACIÓN CARACOL', pass: 'AmCa2907' },
+            { id: 'U76', region: 4, level: 'Primer Nivel', name: 'C.S.T-I CUATRO ARBOLES', pass: 'CuAr3646' },
+            { id: 'U77', region: 4, level: 'Primer Nivel', name: 'C.S.T-I RENOVACIÓN', pass: 'ReXX4385' },
+            { id: 'U78', region: 4, level: 'Primer Nivel', name: 'C.S.T-I REVOLUCIÓN', pass: 'ReXX5124' },
+            { id: 'U79', region: 4, level: 'Primer Nivel', name: 'C.S.T-II IXNAHUALTONGO', pass: 'IxXX5863' },
+            { id: 'U80', region: 4, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-III ROMERO RUBIO', pass: 'CeSa6602' },
+            { id: 'U81', region: 4, level: 'Primer Nivel', name: 'C.S.T-III ARENAL 4TA. SECCIÓN', pass: 'ArSe7341' },
+            { id: 'U82', region: 4, level: 'Primer Nivel', name: 'C.S.T-II PEÑON DE LOS BAÑOS', pass: 'PeBa8080' },
+            { id: 'U83', region: 4, level: 'Primer Nivel', name: 'C.S.T-II CUCHILLA PANTITLÁN', pass: 'CuPa8819' },
+            { id: 'U84', region: 4, level: 'Primer Nivel', name: 'C.S.T-II JOSÉ MARÍA MORELOS Y PAVÓN', pass: 'JoMa9558' },
+            { id: 'U85', region: 4, level: 'Primer Nivel', name: 'C.S.T-III DR. JUAN DUQUE DE ESTRADA', pass: 'JuDu1297' },
+            { id: 'U86', region: 4, level: 'Primer Nivel', name: 'C.S.T-III DR. LUIS E. RUÍZ', pass: 'LuRu2036' },
+            { id: 'U87', region: 4, level: 'Primer Nivel', name: 'C.S.T-III BEATRIZ VELASCO DE ALEMÁN.', pass: 'BeVe2775' },
+            { id: 'U88', region: 5, level: 'Segundo Nivel', name: 'Hospital General Enrique Cabrera', pass: 'HoGe3514' },
+            { id: 'U89', region: 5, level: 'Segundo Nivel', name: 'UNEME E.C. Manuel escontría', pass: 'MaEs4253' },
+            { id: 'U90', region: 5, level: 'Primer Nivel', name: 'USPN T-III DR. MANUEL ESCONTRIA', pass: 'UsMa4992' },
+            { id: 'U91', region: 5, level: 'Primer Nivel', name: 'USPN T-I PUENTE COLORADO', pass: 'UsPu5731' },
+            { id: 'U92', region: 5, level: 'Primer Nivel', name: 'USPN T-I HERON PROAL', pass: 'UsHe6470' },
+            { id: 'U93', region: 5, level: 'Primer Nivel', name: 'USPN T-I TARANGO', pass: 'UsTa7209' },
+            { id: 'U94', region: 5, level: 'Primer Nivel', name: 'USPN T-II LA CASCADA', pass: 'UsCa7948' },
+            { id: 'U95', region: 5, level: 'Primer Nivel', name: 'USPN T-III IGNACIO MORONESS PRIETO', pass: 'UsIg8687' },
+            { id: 'U96', region: 5, level: 'Primer Nivel', name: 'USPN T-I TETELPAN', pass: 'UsTe9426' },
+            { id: 'U97', region: 5, level: 'Primer Nivel', name: 'USPN T-II STA. ROSA XOCHIAC', pass: 'UsSt1165' },
+            { id: 'U98', region: 5, level: 'Primer Nivel', name: 'USPN T-III LOMAS DE LA ERA', pass: 'UsLo1904' },
+            { id: 'U99', region: 5, level: 'Primer Nivel', name: 'USPN T-III JALALPA EL GRANDE', pass: 'UsJa2643' },
+            { id: 'U100', region: 5, level: 'Primer Nivel', name: 'USPN T-I CORPUS CHRISTI', pass: 'UsCo3382' },
+            { id: 'U101', region: 5, level: 'Primer Nivel', name: 'USPN T-III MANUEL MARQUEZ ESCOBEDO', pass: 'UsMa4121' },
+            { id: 'U102', region: 5, level: 'Primer Nivel', name: 'USPN T-I GARCIMARERO', pass: 'UsGa4860' },
+            { id: 'U103', region: 5, level: 'Primer Nivel', name: 'USPN T-III AMPLIACION PRESIDENTES', pass: 'UsAm5599' },
+            { id: 'U104', region: 5, level: 'Primer Nivel', name: 'USPN T-II EL PIRU', pass: 'UsEl6338' },
+            { id: 'U105', region: 5, level: 'Primer Nivel', name: 'USPN T-III DR.EDUARDO JENNER', pass: 'UsEd7077' },
+            { id: 'U106', region: 5, level: 'Primer Nivel', name: 'USPN T-I SILVIA CARRILLO', pass: 'UsSi7816' },
+            { id: 'U107', region: 5, level: 'Primer Nivel', name: 'USPN T-III MINAS DE CRISTO', pass: 'UsMi8555' },
+            { id: 'U108', region: 6, level: 'Tercer Nivel', name: 'Hospital General Xoco', pass: 'HoGe9294' },
+            { id: 'U109', region: 6, level: 'Tercer Nivel', name: 'Hospital Pediátrico Coyoacán', pass: 'HoPe1033' },
+            { id: 'U110', region: 6, level: 'Segundo Nivel', name: 'Clínica Geriatríca Coyóacan', pass: 'ClGe1772' },
+            { id: 'U111', region: 6, level: 'Primer Nivel', name: 'C.S.T-I EJIDOS DE SANTA URSULA', pass: 'EjSa2511' },
+            { id: 'U112', region: 6, level: 'Primer Nivel', name: 'C.S.T-I COPILCO EL ALTO', pass: 'CoEl3250' },
+            { id: 'U113', region: 6, level: 'Primer Nivel', name: 'C.S.T-I SANTO DOMINGO PONIENTE', pass: 'SaDo3989' },
+            { id: 'U114', region: 6, level: 'Primer Nivel', name: 'C.S.T-I LA CIÉNEGA', pass: 'CiXX4728' },
+            { id: 'U115', region: 6, level: 'Primer Nivel', name: 'C.S.T-I SANTO DOMINGO ORIENTE', pass: 'SaDo5467' },
+            { id: 'U116', region: 6, level: 'Primer Nivel', name: 'C.S.T-II AJUSCO', pass: 'AjXX6206' },
+            { id: 'U117', region: 6, level: 'Primer Nivel', name: 'C.S.T-II SANTA ÚRSULA COAPA', pass: 'SaUr6945' },
+            { id: 'U118', region: 6, level: 'Primer Nivel', name: 'C.S.T-II NAYARITAS', pass: 'NaXX7684' },
+            { id: 'U119', region: 6, level: 'Primer Nivel', name: 'C.S.T-III DR. GUSTAVO A. ROVIROSA PÉREZ', pass: 'GuRo8423' },
+            { id: 'U120', region: 6, level: 'Primer Nivel', name: 'C.S.T-III DRA. MARGARITA CHORNE Y SALAZAR', pass: 'MaCh9162' },
+            { id: 'U121', region: 6, level: 'Primer Nivel', name: 'C.S.T-III SAN FRANCISCO CULHUACÁN', pass: 'SaFr9901' },
+            { id: 'U122', region: 6, level: 'Primer Nivel', name: 'C.S.T-III CARMEN SERDÁN', pass: 'CaSe1640' },
+            { id: 'U123', region: 6, level: 'Primer Nivel', name: 'C.S.T-I VALENTÍN GÓMEZ FARIAS', pass: 'VaGo2379' },
+            { id: 'U124', region: 6, level: 'Primer Nivel', name: 'C.S.T-III MIXCOAC', pass: 'MiXX3118' },
+            { id: 'U125', region: 6, level: 'Primer Nivel', name: 'C.S.T-III PORTALES', pass: 'PoXX3857' },
+            { id: 'U126', region: 7, level: 'Segundo Nivel', name: 'Hospital General Cuajimalpa', pass: 'HoGe4596' },
+            { id: 'U127', region: 7, level: 'Primer Nivel', name: 'C.S.T-I ROSA TORRES', pass: 'RoTo5335' },
+            { id: 'U128', region: 7, level: 'Primer Nivel', name: 'C.S.T-I MEMETLA', pass: 'MeXX6074' },
+            { id: 'U129', region: 7, level: 'Primer Nivel', name: 'C.S.T-I PALO ALTO', pass: 'PaAl6813' },
+            { id: 'U130', region: 7, level: 'Primer Nivel', name: 'C.S.T-I CHIMALPA', pass: 'ChXX7552' },
+            { id: 'U131', region: 7, level: 'Primer Nivel', name: 'C.S.T-II ACOPILCO', pass: 'AcXX8291' },
+            { id: 'U132', region: 7, level: 'Primer Nivel', name: 'C.S.T-I SAN MATEO', pass: 'SaMa9030' },
+            { id: 'U133', region: 7, level: 'Primer Nivel', name: 'C.S.T-I EL CHAMIZAL', pass: 'ElCh9769' },
+            { id: 'U134', region: 7, level: 'Primer Nivel', name: 'C.S.T-I JARDINES DE LA PALMA', pass: 'JaPa1508' },
+            { id: 'U135', region: 7, level: 'Primer Nivel', name: 'C.S.T-III CUAJIMALPA', pass: 'CuXX2247' },
+            { id: 'U136', region: 8, level: 'Segundo Nivel', name: 'Hospital Materno Infantil Magdalena Contreras', pass: 'HoMa2986' },
+            { id: 'U137', region: 8, level: 'Segundo Nivel', name: 'Hospital General Ajusco Medio', pass: 'HoGe3725' },
+            { id: 'U138', region: 8, level: 'Segundo Nivel', name: 'Clínica Integral de la Mujer "Hermila galindo"', pass: 'ClIn4464' },
+            { id: 'U139', region: 8, level: 'Primer Nivel', name: 'C.S.T-I TIERRA COLORADA', pass: 'TiCo5203' },
+            { id: 'U140', region: 8, level: 'Primer Nivel', name: 'C.S.T-I HÉROES DE PADIERNA', pass: 'HePa5942' },
+            { id: 'U141', region: 8, level: 'Primer Nivel', name: 'C.S.T-I AMPLIACIÓN LOMAS DE SAN BERNABÉ', pass: 'AmLo6681' },
+            { id: 'U142', region: 8, level: 'Primer Nivel', name: 'C.S.T-I EXHACIENDA DE ESLAVA', pass: 'ExEs7420' },
+            { id: 'U143', region: 8, level: 'Primer Nivel', name: 'C.S.T-I 1RO. DE MAYO', pass: 'MaXX8159' },
+            { id: 'U144', region: 8, level: 'Primer Nivel', name: 'C.S.T-I SAN NICOLÁS TOTOLAPAN', pass: 'SaNi8898' },
+            { id: 'U145', region: 8, level: 'Primer Nivel', name: 'C.S.T-II SAN BARTOLO AMEYALCO', pass: 'SaBa9637' },
+            { id: 'U146', region: 8, level: 'Primer Nivel', name: 'C.S.T-III DR. ÁNGEL DE LA GARZA BRITO', pass: 'AnGa1376' },
+            { id: 'U147', region: 8, level: 'Primer Nivel', name: 'C.S.T-II HORTENCIA', pass: 'HoXX2115' },
+            { id: 'U148', region: 8, level: 'Primer Nivel', name: 'C.S.T-I DIF', pass: 'DiXX2854' },
+            { id: 'U149', region: 8, level: 'Primer Nivel', name: 'C.S.T-I TIERRA Y LIBERTAD', pass: 'TiLi3593' },
+            { id: 'U150', region: 8, level: 'Primer Nivel', name: 'C.S.T-I PEDREGAL DE SAN NICOLÁS NORTE', pass: 'PeSa4332' },
+            { id: 'U151', region: 8, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-I PEDREGAL DE SAN NICOLÁS SUR', pass: 'CeSa5071' },
+            { id: 'U152', region: 8, level: 'Primer Nivel', name: 'C.S.T-I BEKAL', pass: 'BeXX5810' },
+            { id: 'U153', region: 8, level: 'Primer Nivel', name: 'C.S.T-I BOSQUES DEL PEDREGAL', pass: 'BoPe6549' },
+            { id: 'U154', region: 8, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-III LOMAS DE PADIERNA', pass: 'CeSa7288' },
+            { id: 'U155', region: 8, level: 'Primer Nivel', name: 'C.S.T-III AMPLIACIÓN HIDALGO', pass: 'AmHi8027' },
+            { id: 'U156', region: 8, level: 'Primer Nivel', name: 'C.S.T-III CULTURA MAYA', pass: 'CuMa8766' },
+            { id: 'U157', region: 8, level: 'Primer Nivel', name: 'C.S.T-III OASIS', pass: 'OaXX9505' },
+            { id: 'U158', region: 9, level: 'Segundo Nivel', name: 'Clínica Hospital Emiliano Zapata', pass: 'ClHo1244' },
+            { id: 'U159', region: 9, level: 'Segundo Nivel', name: 'Hospital General Iztapalapa', pass: 'HoGe1983' },
+            { id: 'U160', region: 9, level: 'Segundo Nivel', name: 'Clínica de Displacias Santa Martha', pass: 'ClDi2722' },
+            { id: 'U161', region: 9, level: 'Segundo Nivel', name: 'Clínica Comunitaria Santa Catarina', pass: 'ClCo3461' },
+            { id: 'U162', region: 9, level: 'Primer Nivel', name: 'C.S.T-I MARGARITA MAZA DE JUÁREZ', pass: 'MaMa4200' },
+            { id: 'U163', region: 9, level: 'Primer Nivel', name: 'C.S.T-I CENTRAL DE ABASTOS.', pass: 'CeAb4939' },
+            { id: 'U164', region: 9, level: 'Primer Nivel', name: 'C.S.T-I SAN JOSÉ ACULCO', pass: 'SaJo5678' },
+            { id: 'U165', region: 9, level: 'Primer Nivel', name: 'C.S.T-I APATLACO', pass: 'ApXX6417' },
+            { id: 'U166', region: 9, level: 'Primer Nivel', name: 'C.S.T-I SAN ANDRÉS XICOTENCATL', pass: 'SaAn7156' },
+            { id: 'U167', region: 9, level: 'Primer Nivel', name: 'C.S.T-I CAMPESTRE POTRERO', pass: 'CaPo7895' },
+            { id: 'U168', region: 9, level: 'Primer Nivel', name: 'C.S.T-I RENOVACIÓN', pass: 'ReXX8634' },
+            { id: 'U169', region: 9, level: 'Primer Nivel', name: 'C.S.T-I SANTA CRUZ MEYEHUALCO', pass: 'SaCr9373' },
+            { id: 'U170', region: 9, level: 'Primer Nivel', name: 'C.S.T-I XALPA', pass: 'XaXX1112' },
+            { id: 'U171', region: 9, level: 'Primer Nivel', name: 'C.S.T-III CHINAMPAC DE JUÁREZ', pass: 'ChJu1851' },
+            { id: 'U172', region: 9, level: 'Primer Nivel', name: 'C.S.T-II SAN MIGUEL TEOTONGO', pass: 'SaMi2590' },
+            { id: 'U173', region: 9, level: 'Primer Nivel', name: 'C.S. T-III SANTA MARÍA AZTAHUACÁN', pass: 'SaMa3329' },
+            { id: 'U174', region: 9, level: 'Primer Nivel', name: 'C.S. T-III SANTIAGO ACAHUALTEPEC', pass: 'SaAc4068' },
+            { id: 'U175', region: 9, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-I GABRIELA MISTRAL', pass: 'CeSa4807' },
+            { id: 'U176', region: 9, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II TENORIOS', pass: 'CeSa5546' },
+            { id: 'U177', region: 9, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-I PEÑÓN VIEJO', pass: 'CeSa6285' },
+            { id: 'U178', region: 9, level: 'Primer Nivel', name: 'C.S. T-II ERMITA ZARAGOZA', pass: 'ErZa7024' },
+            { id: 'U179', region: 9, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-I CENTRAL DE ABASTO', pass: 'CeSa7763' },
+            { id: 'U180', region: 9, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-III DR. MAXIMILIANO RUIZ CASTAÑEDA', pass: 'CeSa8502' },
+            { id: 'U181', region: 10, level: 'Segundo Nivel', name: 'Hospital Materno Pediátrico Xochimilco', pass: 'HoMa9241' },
+            { id: 'U182', region: 10, level: 'Segundo Nivel', name: 'Hospital General Tláhuac', pass: 'HoGe9980' },
+            { id: 'U183', region: 10, level: 'Segundo Nivel', name: 'Clínica Hospital Especialidades Toxicológicas Xochimilco', pass: 'ClHo1719' },
+            { id: 'U184', region: 10, level: 'Segundo Nivel', name: 'UNEME E.C. San Gregorio Atlapulco', pass: 'SaGr2458' },
+            { id: 'U185', region: 10, level: 'Primer Nivel', name: 'C.S.T-II 13 DE SEPTIEMBRE', pass: 'SeXX3197' },
+            { id: 'U186', region: 10, level: 'Primer Nivel', name: 'C.S.T-III MIGUEL HIDALGO', pass: 'MiHi3936' },
+            { id: 'U187', region: 10, level: 'Primer Nivel', name: 'C.S.T-I SAN FRANCISCO TLANEPANTLA', pass: 'SaFr4675' },
+            { id: 'U188', region: 10, level: 'Primer Nivel', name: 'C.S.T-I SANTA CECILIA TEPETLAPA', pass: 'SaCe5414' },
+            { id: 'U189', region: 10, level: 'Primer Nivel', name: 'C.S.T-I SAN ANDRÉS AHUAYUCAN', pass: 'SaAn6153' },
+            { id: 'U190', region: 10, level: 'Primer Nivel', name: 'C.S.T-I SANTA CRUZ XOCHITEPEC', pass: 'SaCr6892' },
+            { id: 'U191', region: 10, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II SAN LUIS TLAXIALTEMALCO', pass: 'CeSa7631' },
+            { id: 'U192', region: 10, level: 'Primer Nivel', name: 'C.S.T-II SANTA CRUZ ACALPIXCA', pass: 'SaCr8370' },
+            { id: 'U193', region: 10, level: 'Primer Nivel', name: 'C.S.T-III SAN GREGORIO ATLAPULCO', pass: 'SaGr9109' },
+            { id: 'U194', region: 10, level: 'Primer Nivel', name: 'C.S.T-II SANTA MARÍA NATIVITAS', pass: 'SaMa9848' },
+            { id: 'U195', region: 10, level: 'Primer Nivel', name: 'C.S.T-III XOCHIMILCO', pass: 'XoXX1587' },
+            { id: 'U196', region: 10, level: 'Primer Nivel', name: 'C.S. T-II SAN MATEO XALPA', pass: 'SaMa2326' },
+            { id: 'U197', region: 10, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II DEL MAR', pass: 'CeSa3065' },
+            { id: 'U198', region: 10, level: 'Primer Nivel', name: 'C.S. T-I AMPLIACIÓN TEPEPAN', pass: 'AmTe3804' },
+            { id: 'U199', region: 10, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II SANTIAGO TEPALCATLALPAN', pass: 'CeSa4543' },
+            { id: 'U200', region: 11, level: 'Segundo Nivel', name: 'Hospital General Milpa Alta', pass: 'HoGe5282' },
+            { id: 'U201', region: 11, level: 'Segundo Nivel', name: 'Clínica Comunitaria Mixquic', pass: 'ClCo6021' },
+            { id: 'U202', region: 11, level: 'Primer Nivel', name: 'C.S.T-I SAN JUAN TEPENAHUAC', pass: 'SaJu6760' },
+            { id: 'U203', region: 11, level: 'Primer Nivel', name: 'C.S.T-I SAN JERÓNIMO MIACATLÁN', pass: 'SaJe7499' },
+            { id: 'U204', region: 11, level: 'Primer Nivel', name: 'C.S.T-I SAN BARTOLOMÉ XICOMULCO', pass: 'SaBa8238' },
+            { id: 'U205', region: 11, level: 'Primer Nivel', name: 'C.S.T-I SAN FRANCISCO TECOXPA', pass: 'SaFr8977' },
+            { id: 'U206', region: 11, level: 'Primer Nivel', name: 'C.S.T-I SAN LORENZO TLACOYUCAN', pass: 'SaLo9716' },
+            { id: 'U207', region: 11, level: 'Primer Nivel', name: 'C.S.T-III SAN PABLO OZTOTEPEC', pass: 'SaPa1455' },
+            { id: 'U208', region: 11, level: 'Primer Nivel', name: 'C.S.T-II DR. LUIS A. EROSA LEÓN', pass: 'LuEr2194' },
+            { id: 'U209', region: 11, level: 'Primer Nivel', name: 'C.S.T-II SANTA ANA TLACOTENCO', pass: 'SaAn2933' },
+            { id: 'U210', region: 11, level: 'Primer Nivel', name: 'C.S.T-II SAN SALVADOR CUAUHTENCO', pass: 'SaSa3672' },
+            { id: 'U211', region: 11, level: 'Primer Nivel', name: 'C.S.T-III DR GASTÓN MELO', pass: 'GaMe4411' },
+            { id: 'U212', region: 11, level: 'Primer Nivel', name: 'C.S.T-II SAN JUAN IXTAYOPAN', pass: 'SaJu5150' },
+            { id: 'U213', region: 11, level: 'Primer Nivel', name: 'C.S.T-III TULYEHUALCO', pass: 'TuXX5889' },
+            { id: 'U214', region: 11, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-III VILLA MILPA ALTA', pass: 'CeSa6628' },
+            { id: 'U215', region: 11, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II QUIAHUATLA', pass: 'CeSa7367' },
+            { id: 'U216', region: 11, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II SOLIDARIDAD TETELCO', pass: 'CeSa8106' },
+            { id: 'U217', region: 12, level: 'Tercer Nivel', name: 'Hospital de Especialidades Belisario Domínguez', pass: 'HoEs8845' },
+            { id: 'U218', region: 12, level: 'Tercer Nivel', name: 'Hospital Pediátrico Iztapalapa', pass: 'HoPe9584' },
+            { id: 'U219', region: 12, level: 'Segundo Nivel', name: 'Hospital Materno Infantil Tláhuac', pass: 'HoMa1323' },
+            { id: 'U220', region: 12, level: 'Segundo Nivel', name: 'Clínica de Atención Integral a la Mujer', pass: 'ClAt2062' },
+            { id: 'U221', region: 12, level: 'Segundo Nivel', name: 'Clínica Especializada en el Manjeo de la Diabetes en la Ciudad de México (UNEME_EC)', pass: 'ClEs2801' },
+            { id: 'U222', region: 12, level: 'Segundo Nivel', name: 'UNEME E.C. Mixquic', pass: 'MiXX3540' },
+            { id: 'U223', region: 12, level: 'Segundo Nivel', name: 'UNEME E.C. Román y Carrillo', pass: 'RoCa4279' },
+            { id: 'U224', region: 12, level: 'Primer Nivel', name: 'C.S.T-I FRANCISCO VILLA', pass: 'FrVi5018' },
+            { id: 'U225', region: 12, level: 'Primer Nivel', name: 'C.S.T-I LAS PEÑAS', pass: 'PeXX5757' },
+            { id: 'U226', region: 12, level: 'Primer Nivel', name: 'C.S.T-II EJIDO LOS REYES', pass: 'EjRe6496' },
+            { id: 'U227', region: 12, level: 'Primer Nivel', name: 'C.S.T-III DR. GUILLERMO ROMAN Y CARRILLO', pass: 'GuRo7235' },
+            { id: 'U228', region: 12, level: 'Primer Nivel', name: 'C.S.T-III DR. RAFAEL CARRILLO', pass: 'RaCa7974' },
+            { id: 'U229', region: 12, level: 'Primer Nivel', name: 'C.S.T-III DR. FRANCISCO J. BALMIS', pass: 'FrBa8713' },
+            { id: 'U230', region: 12, level: 'Primer Nivel', name: 'C.S.T-III QUETZALCOATL', pass: 'QuXX9452' },
+            { id: 'U231', region: 12, level: 'Primer Nivel', name: 'C.S.T-III SAN ANDRÉS TOMATLÁN', pass: 'SaAn1191' },
+            { id: 'U232', region: 12, level: 'Primer Nivel', name: 'C.S.T-I ZAPOTITLAN', pass: 'ZaXX1930' },
+            { id: 'U233', region: 12, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II XUAN ZENTENO CUEVAS SANTA CATARINA YECAHUIZOTL', pass: 'CeSa2669' },
+            { id: 'U234', region: 12, level: 'Primer Nivel', name: 'C.S.T-II AMPLIACIÓN SELENE', pass: 'AmSe3408' },
+            { id: 'U235', region: 12, level: 'Primer Nivel', name: 'C.S.T-III SAN FRANCISCO TLALTENCO', pass: 'SaFr4147' },
+            { id: 'U236', region: 12, level: 'Primer Nivel', name: 'C.S.T-II SAN JOSÉ', pass: 'SaJo4886' },
+            { id: 'U237', region: 12, level: 'Primer Nivel', name: 'C.S.T-II ZAPOTITLA', pass: 'ZaXX5625' },
+            { id: 'U238', region: 12, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-III BUENAVISTA', pass: 'CeSa6364' },
+            { id: 'U239', region: 12, level: 'Primer Nivel', name: 'C.S.T-I HONORATO LEAL', pass: 'HoLe7103' },
+            { id: 'U240', region: 13, level: 'Segundo Nivel', name: 'Hospital General Topilejo', pass: 'HoGe7842' },
+            { id: 'U241', region: 13, level: 'Segundo Nivel', name: 'UNEME E.C. David Fragoso', pass: 'DaFr8581' },
+            { id: 'U242', region: 13, level: 'Primer Nivel', name: 'C.S.T-I MAGDALENA PETLACALCO', pass: 'MaPe9320' },
+            { id: 'U243', region: 13, level: 'Primer Nivel', name: 'C.S.T-I PARRES', pass: 'PaXX1059' },
+            { id: 'U244', region: 13, level: 'Primer Nivel', name: 'C.S.T-I XITLE', pass: 'XiXX1798' },
+            { id: 'U245', region: 13, level: 'Primer Nivel', name: 'C.S.T-I EJIDOS DE HUIPULCO', pass: 'EjHu2537' },
+            { id: 'U246', region: 13, level: 'Primer Nivel', name: 'C.S.T-II SAN ANDRÉS TOTOLTEPEC', pass: 'SaAn3276' },
+            { id: 'U247', region: 13, level: 'Primer Nivel', name: 'C.S.T-III DR. DAVID FRAGOSO LIZALDE', pass: 'DaFr4015' },
+            { id: 'U248', region: 13, level: 'Primer Nivel', name: 'C.S.T-III DR. GERARDO VARELA MARISCAL', pass: 'GeVa4754' },
+            { id: 'U249', region: 13, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II TOPILEJO', pass: 'CeSa5493' },
+            { id: 'U250', region: 13, level: 'Primer Nivel', name: 'C.S.T-III DR. JOSÉ CASTRO VILLAGRANA', pass: 'JoCa6232' },
+            { id: 'U251', region: 13, level: 'Primer Nivel', name: 'C.S.T-III PEDREGAL DE LAS ÁGUILAS', pass: 'PeAg6971' },
+            { id: 'U252', region: 13, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-II SAN MIGUEL XICALCO', pass: 'CeSa7710' },
+            { id: 'U253', region: 14, level: 'Tercer Nivel', name: 'Hospital Pediátrico Peralvillo', pass: 'HoPe8449' },
+            { id: 'U254', region: 14, level: 'Segundo Nivel', name: 'Hospital General Gregorio Salas', pass: 'HoGe9188' },
+            { id: 'U255', region: 14, level: 'Segundo Nivel', name: 'Clínica de Especialidades No. 4', pass: 'ClEs9927' },
+            { id: 'U256', region: 14, level: 'Segundo Nivel', name: 'Clínica de Especialidades No. 3', pass: 'ClEs1666' },
+            { id: 'U257', region: 14, level: 'Segundo Nivel', name: 'Clínica de Especialidades No. 6', pass: 'ClEs2405' },
+            { id: 'U258', region: 14, level: 'Segundo Nivel', name: 'Clínica de Especialidades No.2', pass: 'ClEs3144' },
+            { id: 'U259', region: 14, level: 'Segundo Nivel', name: 'Clínica de Especialidades No. 5', pass: 'ClEs3883' },
+            { id: 'U260', region: 14, level: 'Segundo Nivel', name: 'Centro Dermatológica Dr. Ladislao de la Pascua', pass: 'CeDe4622' },
+            { id: 'U261', region: 14, level: 'Segundo Nivel', name: 'ESPACIO INTERACTIVO EN SALUD PARA JOVENES IMPULSO', pass: 'EsIn5361' },
+            { id: 'U262', region: 14, level: 'Primer Nivel', name: 'C.S.T-III SOLEDAD OROZCO DE ÁVILA CAMACHO', pass: 'SoOr6100' },
+            { id: 'U263', region: 14, level: 'Primer Nivel', name: 'C.S.T-III DR. ATANACIO GARZA RÍOS', pass: 'AtGa6839' },
+            { id: 'U264', region: 14, level: 'Primer Nivel', name: 'C.S.T-III DR. DOMINGO ORVAÑANOS', pass: 'DoOr7578' },
+            { id: 'U265', region: 14, level: 'Primer Nivel', name: 'C.S.T-III DR. MANUEL DOMÍNGUEZ', pass: 'MaDo8317' },
+            { id: 'U266', region: 14, level: 'Primer Nivel', name: 'C.S.T-III DR. ÁNGEL BRÍOSO VASCONCELOS', pass: 'AnBr9056' },
+            { id: 'U267', region: 14, level: 'Primer Nivel', name: 'CENTRO DE SALUD T-I ZÓCALO', pass: 'CeSa9795' }
+        ];
+
+        // Estado persistente
+        const DEFAULT_STATE = {
+            records: [],
+            plantillas: {},
+            notes: {},
+            auth: {
+                estatalUser: 'ESTATAL',
+                estatalPass: 'ADMIN2026',
+                dirGeneralPass: 'DIR-2026',
+                regionPasses: Object.fromEntries(Array.from({ length: 14 }, (_, i) => [i + 1, `REG${i + 1}-2026`])),
+                unitPasses: {},
+                customUsers: []
+            }
+        };
+
+        let appState = loadState();
+        let currentRole = null;
+        let currentRegion = null;
+        let currentUnitId = null;
+        let cameFromRole = null;
+        let authMode = null;
+        let chartInstance = null;
+        let estatalGlobalChartInst = null;
+        let estatalRegionChartInst = null;
+        let estatalUnitChartInst = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem('imss_constancias_v4');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        ...DEFAULT_STATE,
+                        ...parsed,
+                        auth: {
+                            ...DEFAULT_STATE.auth,
+                            ...(parsed.auth || {}),
+                            regionPasses: { ...DEFAULT_STATE.auth.regionPasses, ...((parsed.auth && parsed.auth.regionPasses) || {}) },
+                            unitPasses: { ...((parsed.auth && parsed.auth.unitPasses) || {}) },
+                            customUsers: Array.isArray(parsed.auth && parsed.auth.customUsers) ? parsed.auth.customUsers : []
+                        }
+                    };
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('imss_constancias_v4', JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const colors = type === 'error' ? 'bg-red-600 text-white' : (type === 'warn' ? 'bg-amber-600 text-white' : 'bg-imss-green text-white');
+            el.className = `toast-enter px-4 py-3 rounded-2xl shadow-lg text-xs font-bold max-w-sm ${colors}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function getUnitById(id) { return UNITS_CATALOG.find(u => u.id === id); }
+        function getUnitPassword(unit) { return appState.auth.unitPasses[unit.id] || unit.pass; }
+        function getUnitPlantilla(unitId) {
+            if (appState.plantillas[unitId] !== undefined) return Number(appState.plantillas[unitId]) || 0;
+            const u = getUnitById(unitId);
+            if (!u) return 10;
+            return u.level === 'Tercer Nivel' ? 40 : (u.level === 'Segundo Nivel' ? 25 : 8);
+        }
+
+        function getUnitStats(unitId) {
+            const total = getUnitPlantilla(unitId);
+            const recs = appState.records.filter(r => r.unitId === unitId);
+            const bySuffix = { EMO: new Set(), PRES: new Set(), ROLA: new Set(), SIESABI: new Set() };
+            const allTrained = new Set();
+            recs.forEach(r => {
+                const key = (r.name || '').trim().toUpperCase();
+                if (key) {
+                    allTrained.add(key);
+                    if (bySuffix[r.suffix]) bySuffix[r.suffix].add(key);
+                }
+            });
+            const pct = (count) => total > 0 ? Math.min(100, Math.round((count / total) * 1000) / 10) : 0;
+            return {
+                total,
+                capacitada: allTrained.size,
+                faltante: Math.max(0, total - allTrained.size),
+                globalPct: pct(allTrained.size),
+                emoPct: pct(bySuffix.EMO.size),
+                presPct: pct(bySuffix.PRES.size),
+                rolaPct: pct(bySuffix.ROLA.size),
+                siesabiPct: pct(bySuffix.SIESABI.size),
+                records: recs
+            };
+        }
+
+        function hideAllViews() {
+            ['viewHome', 'viewOperativo', 'viewDirectivo', 'viewRegional', 'viewEstatal'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function updateHeaderSession() {
+            const el = document.getElementById('headerSession');
+            if (!currentRole) { el.innerHTML = ''; return; }
+            const label = currentRole === 'estatal' ? 'ESTATAL' : (currentRole === 'regional' ? `REGIÓN ${currentRegion}` : 'DIRECTIVO');
+            el.innerHTML = `
+                <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-bold">${label}</span>
+                <button onclick="goHome()" class="px-3 py-1.5 rounded-xl bg-imss-guinda hover:opacity-90 text-xs font-bold">Salir</button>
+            `;
+        }
+
+        function goHome() {
+            currentRole = null;
+            cameFromRole = null;
+            hideAllViews();
+            document.getElementById('viewHome').classList.remove('hidden');
+            updateHeaderSession();
+        }
+
+        function populateRegionsSelect(selectId) {
+            const sel = document.getElementById(selectId);
+            sel.innerHTML = Array.from({ length: 14 }, (_, i) => `<option value="${i + 1}">Región Operativa N° ${i + 1}</option>`).join('');
+        }
+
+        function populateUnitsSelect(regionSelectId, unitSelectId) {
+            const reg = Number(document.getElementById(regionSelectId).value);
+            const sel = document.getElementById(unitSelectId);
+            const list = UNITS_CATALOG.filter(u => u.region === reg);
+            sel.innerHTML = list.map(u => `<option value="${u.id}">${u.name} (${u.level})</option>`).join('');
+        }
+
+        // PERSONAL OPERATIVO
+        function openOperativo() {
+            hideAllViews();
+            document.getElementById('viewOperativo').classList.remove('hidden');
+            populateRegionsSelect('opRegion');
+            populateUnitsSelect('opRegion', 'opUnit');
+        }
+
+        function checkExpirationBanner() {
+            const val = document.getElementById('opDate').value;
+            const alertEl = document.getElementById('expiredAlert');
+            if (val && Number(val.split('-')[0]) <= 2024) {
+                alertEl.classList.remove('hidden');
+            } else {
+                alertEl.classList.add('hidden');
+            }
+        }
+
+        async function readPdfMetadata(input) {
+            const file = input.files[0];
+            const status = document.getElementById('pdfReadStatus');
+            if (!file) return;
+            status.textContent = 'Leyendo archivo PDF...';
+            try {
+                const buf = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                const page = await pdf.getPage(1);
+                const textContent = await page.getTextContent();
+                const fullText = textContent.items.map(it => it.str).join(' ');
+                const yearMatch = fullText.match(/\b(202[0-9])\b/);
+                if (yearMatch) {
+                    const yr = yearMatch[1];
+                    document.getElementById('opDate').value = `${yr}-06-15`;
+                    checkExpirationBanner();
+                }
+                const hrsMatch = fullText.match(/(\d{1,3})\s*(horas|hrs|hora)/i);
+                if (hrsMatch) document.getElementById('opHours').value = hrsMatch[1];
+                if (!document.getElementById('opCourse').value) {
+                    document.getElementById('opCourse').value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+                }
+                status.textContent = `PDF leído correctamente (${pdf.numPages} pág.). Verifica los datos antes de registrar.`;
+            } catch (e) {
+                status.textContent = 'PDF adjuntado. Completa manualmente el título y fecha.';
+            }
+        }
+
+        function handleUploadSubmit(e) {
+            e.preventDefault();
+            const unitId = document.getElementById('opUnit').value;
+            const name = document.getElementById('opName').value.trim().toUpperCase();
+            const roleLevel = Number(document.getElementById('opRole').value);
+            const suffix = document.getElementById('opSuffix').value;
+            const date = document.getElementById('opDate').value;
+            const course = document.getElementById('opCourse').value.trim();
+            const hours = Number(document.getElementById('opHours').value) || 10;
+            const isExpired = Number((date || '2026').split('-')[0]) <= 2024;
+
+            const countSameSuffix = appState.records.filter(r => r.unitId === unitId && r.suffix === suffix).length + 1;
+            const shortCourse = course.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6) || 'CURSO';
+            const shortName = name.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 10) || 'PERSONAL';
+            const renamedFile = `${suffix}#${countSameSuffix}${shortCourse}_${shortName}.pdf`;
+            const driveLink = `https://imss-bienestar-cdmx.gob.mx/constancias/${unitId}/${renamedFile}`;
+
+            appState.records.push({
+                id: 'REC-' + Date.now(),
+                unitId,
+                name,
+                roleLevel,
+                roleLabel: ROLE_LABELS[roleLevel],
+                suffix,
+                course,
+                date,
+                hours,
+                renamedFile,
+                link: driveLink,
+                isExpired
+            });
+            saveState();
+            showToast(`Constancia guardada como: ${renamedFile}`);
+            e.target.reset();
+            document.getElementById('expiredAlert').classList.add('hidden');
+            document.getElementById('pdfReadStatus').textContent = 'Esperando archivo PDF...';
+        }
+
+        // MODALES DE ACCESO
+        function openAuthModal(mode) {
+            authMode = mode;
+            const modal = document.getElementById('authModal');
+            const title = document.getElementById('authTitle');
+            const fields = document.getElementById('authFields');
+            const err = document.getElementById('authError');
+            err.classList.add('hidden');
+
+            if (mode === 'directivo') {
+                title.textContent = 'Acceso · Personal Directivo';
+                fields.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">1. Región Operativa</label>
+                        <select id="authDirRegion" onchange="populateUnitsSelect('authDirRegion','authDirUnit')" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">2. Unidad Médica</label>
+                        <select id="authDirUnit" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">3. Contraseña</label>
+                        <input id="authPassInput" type="password" placeholder="Ej. HoMa2221 o DIR-2026" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    </div>
+                `;
+                populateRegionsSelect('authDirRegion');
+                populateUnitsSelect('authDirRegion', 'authDirUnit');
+            } else if (mode === 'regional') {
+                title.textContent = 'Acceso · Personal Regional';
+                fields.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">1. Región Operativa (1 a 14)</label>
+                        <select id="authRegSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">2. Contraseña Regional</label>
+                        <input id="authPassInput" type="password" placeholder="Ej. REG1-2026" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    </div>
+                `;
+                populateRegionsSelect('authRegSelect');
+            } else {
+                title.textContent = 'Acceso · Personal Estatal';
+                fields.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Usuario</label>
+                        <input id="authUserInput" type="text" placeholder="ESTATAL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+                        <input id="authPassInput" type="password" placeholder="ADMIN2026" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    </div>
+                `;
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+
+        function submitAccessAuth() {
+            const err = document.getElementById('authError');
+            const pass = (document.getElementById('authPassInput')?.value || '').trim();
+
+            if (authMode === 'directivo') {
+                const unitId = document.getElementById('authDirUnit').value;
+                const unit = getUnitById(unitId);
+                const validPass = getUnitPassword(unit);
+                const customOk = appState.auth.customUsers.some(u => u.role === 'directivo' && u.pass === pass);
+                if (pass === validPass || pass === appState.auth.dirGeneralPass || customOk) {
+                    closeAuthModal();
+                    cameFromRole = null;
+                    openDirectivo(unitId);
+                } else {
+                    err.textContent = 'Contraseña incorrecta para esta unidad médica.';
+                    err.classList.remove('hidden');
+                }
+            } else if (authMode === 'regional') {
+                const reg = Number(document.getElementById('authRegSelect').value);
+                const validPass = appState.auth.regionPasses[reg];
+                const customOk = appState.auth.customUsers.some(u => u.role === 'regional' && u.pass === pass);
+                if (pass === validPass || customOk) {
+                    closeAuthModal();
+                    openRegional(reg);
+                } else {
+                    err.textContent = `Contraseña incorrecta para la Región Operativa N° ${reg}.`;
+                    err.classList.remove('hidden');
+                }
+            } else if (authMode === 'estatal') {
+                const user = (document.getElementById('authUserInput')?.value || '').trim();
+                const isDefault = user.toUpperCase() === appState.auth.estatalUser.toUpperCase() && pass === appState.auth.estatalPass;
+                const customOk = appState.auth.customUsers.some(u => u.role === 'estatal' && u.name.toUpperCase() === user.toUpperCase() && u.pass === pass);
+                if (isDefault || customOk) {
+                    closeAuthModal();
+                    openEstatal();
+                } else {
+                    err.textContent = 'Usuario o contraseña estatal incorrectos.';
+                    err.classList.remove('hidden');
+                }
+            }
+        }
+
+        // PORTAL DIRECTIVO
+        function openDirectivo(unitId) {
+            const unit = getUnitById(unitId);
+            if (!unit) return;
+            currentRole = 'directivo';
+            currentUnitId = unitId;
+            currentRegion = unit.region;
+            hideAllViews();
+            document.getElementById('viewDirectivo').classList.remove('hidden');
+            updateHeaderSession();
+
+            document.getElementById('btnBackToRegion').classList.toggle('hidden', !cameFromRole);
+            document.getElementById('dirRegionBadge').textContent = `Región Operativa N° ${unit.region}`;
+            document.getElementById('dirLevelBadge').textContent = unit.level;
+            document.getElementById('dirUnitTitle').textContent = unit.name;
+            document.getElementById('dirCluesText').textContent = `CLUES: DFIMB${unit.id.replace('U', '').padStart(7, '0')}`;
+
+            const st = getUnitStats(unitId);
+            document.getElementById('dirTotalPlantilla').textContent = st.total;
+            document.getElementById('dirCapacitada').textContent = `${st.capacitada} (${st.globalPct}%)`;
+            document.getElementById('dirFaltante').textContent = `${st.faltante} (${(100 - st.globalPct).toFixed(1)}%)`;
+            document.getElementById('dirLowAlert').classList.toggle('hidden', st.globalPct >= 30);
+
+            const sorted = [...st.records].sort((a, b) => a.roleLevel - b.roleLevel || a.name.localeCompare(b.name));
+            document.getElementById('dirRecordsCount').textContent = `${sorted.length} registros`;
+            document.getElementById('dirTableBody').innerHTML = sorted.length === 0
+                ? `<tr><td colspan="8" class="p-6 text-center text-slate-400">Sin constancias registradas aún en esta unidad.</td></tr>`
+                : sorted.map((r, i) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold">${i + 1}</td>
+                        <td class="p-3 font-semibold">${r.name}</td>
+                        <td class="p-3">${r.roleLabel}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-imss-green font-bold">${r.suffix}</span></td>
+                        <td class="p-3">${r.course}</td>
+                        <td class="p-3 whitespace-nowrap">${r.date}</td>
+                        <td class="p-3 text-blue-700 font-mono text-[11px]">${r.renamedFile}</td>
+                        <td class="p-3">${r.isExpired ? '<span class="text-red-600 font-bold">VENCIDA</span>' : '<span class="text-emerald-700 font-bold">VIGENTE</span>'}</td>
+                    </tr>
+                `).join('');
+
+            renderNotes('dir', unitId);
+        }
+
+        function returnFromDirectivo() {
+            const back = cameFromRole;
+            cameFromRole = null;
+            if (back === 'estatal') openEstatal();
+            else openRegional(currentRegion);
+        }
+
+        function sendDay20AlertEmail() {
+            showToast('Correo de alerta (< 30%) enviado para el corte del día 20.', 'warn');
+        }
+
+        function renderNotes(scope, key) {
+            const list = appState.notes[key] || [];
+            document.getElementById(`${scope}NotesList`).innerHTML = list.length === 0
+                ? `<p class="text-xs text-slate-400">Sin notas registradas.</p>`
+                : list.map(n => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"><strong>${n.date}:</strong> ${n.text}</div>`).join('');
+        }
+
+        function addNote(scope) {
+            const input = document.getElementById(`${scope}NoteInput`);
+            const text = input.value.trim();
+            if (!text) return;
+            const key = currentUnitId;
+            if (!appState.notes[key]) appState.notes[key] = [];
+            appState.notes[key].unshift({ date: new Date().toLocaleDateString('es-MX'), text });
+            saveState();
+            input.value = '';
+            renderNotes(scope, key);
+            showToast('Nota guardada en el buzón.');
+        }
+
+        // PORTAL REGIONAL
+        function openRegional(regionNum) {
+            currentRole = 'regional';
+            currentRegion = regionNum;
+            hideAllViews();
+            document.getElementById('viewRegional').classList.remove('hidden');
+            updateHeaderSession();
+            document.getElementById('regTitle').textContent = `Región Operativa N° ${regionNum} · Unidades Asignadas`;
+
+            const units = UNITS_CATALOG.filter(u => u.region === regionNum);
+            document.getElementById('regUnitsBody').innerHTML = units.map(u => {
+                const st = getUnitStats(u.id);
+                const lowClass = st.globalPct < 30 ? 'text-red-600 font-extrabold' : 'text-imss-green font-extrabold';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-900 cursor-pointer hover:underline" onclick="cameFromRole='regional'; openDirectivo('${u.id}')">${u.name}</td>
+                        <td class="p-3 text-slate-500 whitespace-nowrap">${u.level}</td>
+                        <td class="p-3 text-center">
+                            <input type="number" min="1" value="${st.total}" onchange="updateUnitPlantilla('${u.id}', this.value)" class="w-16 text-center rounded-lg border border-amber-300 bg-amber-50 px-1 py-1 font-bold">
+                        </td>
+                        <td class="p-3 text-center ${lowClass}">${st.globalPct}%</td>
+                        <td class="p-3 text-center">${st.emoPct}%</td>
+                        <td class="p-3 text-center">${st.presPct}%</td>
+                        <td class="p-3 text-center">${st.rolaPct}%</td>
+                        <td class="p-3 text-center">${st.siesabiPct}%</td>
+                        <td class="p-3 text-right whitespace-nowrap space-x-1">
+                            <button onclick="exportUnitExcelById('${u.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold">Excel</button>
+                            <button onclick="cameFromRole='regional'; openDirectivo('${u.id}')" class="px-2.5 py-1 rounded-lg bg-imss-green text-white font-bold">Abrir portal →</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateUnitPlantilla(unitId, val) {
+            appState.plantillas[unitId] = Math.max(1, Number(val) || 1);
+            saveState();
+            openRegional(currentRegion);
+            showToast('Total de plantilla actualizado.');
+        }
+
+        // PORTAL ESTATAL
+        function openEstatal() {
+            currentRole = 'estatal';
+            hideAllViews();
+            document.getElementById('viewEstatal').classList.remove('hidden');
+            updateHeaderSession();
+
+            let html = '';
+            let grandTotalP = 0, grandTotalC = 0;
+            const regionLabels = [];
+            const regionPcts = [];
+            const regionColors = [];
+
+            for (let r = 1; r <= 14; r++) {
+                const units = UNITS_CATALOG.filter(u => u.region === r);
+                let totP = 0, totC = 0, emo = 0, pres = 0, rola = 0, sie = 0;
+                units.forEach(u => {
+                    const st = getUnitStats(u.id);
+                    totP += st.total;
+                    totC += st.capacitada;
+                    emo += st.emoPct;
+                    pres += st.presPct;
+                    rola += st.rolaPct;
+                    sie += st.siesabiPct;
+                });
+                grandTotalP += totP;
+                grandTotalC += totC;
+                const gPct = totP > 0 ? Math.min(100, Math.round((totC / totP) * 1000) / 10) : 0;
+                regionLabels.push(`Reg. ${r}`);
+                regionPcts.push(gPct);
+                regionColors.push(gPct < 30 ? '#dc2626' : '#0b5d42');
+
+                const n = units.length || 1;
+                const rowCls = gPct < 30 ? 'bg-red-50/40' : '';
+                html += `
+                    <tr onclick="showEstatalRegionUnits(${r})" class="cursor-pointer hover:bg-emerald-50/60 transition ${rowCls}">
+                        <td class="p-3 font-extrabold text-imss-green">Región Operativa N° ${r}</td>
+                        <td class="p-3 text-center font-bold">${units.length}</td>
+                        <td class="p-3 text-center">${totP}</td>
+                        <td class="p-3 text-center font-extrabold ${gPct < 30 ? 'text-red-600' : 'text-imss-green'}">${gPct}%</td>
+                        <td class="p-3 text-center">${(emo / n).toFixed(1)}%</td>
+                        <td class="p-3 text-center">${(pres / n).toFixed(1)}%</td>
+                        <td class="p-3 text-center">${(rola / n).toFixed(1)}%</td>
+                        <td class="p-3 text-center">${(sie / n).toFixed(1)}%</td>
+                    </tr>
+                `;
+            }
+            document.getElementById('estatalRegionsBody').innerHTML = html;
+
+            // Renderizar Gráfica Global General
+            const grandFaltante = Math.max(0, grandTotalP - grandTotalC);
+            const grandPct = grandTotalP > 0 ? Math.min(100, Math.round((grandTotalC / grandTotalP) * 1000) / 10) : 0;
+            document.getElementById('estatalGlobalSummaryText').textContent = `Plantilla total: ${grandTotalP} · Capacitada: ${grandTotalC} (${grandPct}%) · Faltante: ${grandFaltante}`;
+            const gCtx = document.getElementById('estatalGlobalChart').getContext('2d');
+            if (estatalGlobalChartInst) estatalGlobalChartInst.destroy();
+            estatalGlobalChartInst = new Chart(gCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Capacitada', 'Faltante'],
+                    datasets: [{
+                        data: [grandTotalC, grandFaltante],
+                        backgroundColor: ['#0b5d42', '#691c32'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+
+            // Renderizar Gráfica por Región (1 a 14)
+            const rCtx = document.getElementById('estatalRegionChart').getContext('2d');
+            if (estatalRegionChartInst) estatalRegionChartInst.destroy();
+            estatalRegionChartInst = new Chart(rCtx, {
+                type: 'bar',
+                data: {
+                    labels: regionLabels,
+                    datasets: [{
+                        label: '% Cumplimiento Global',
+                        data: regionPcts,
+                        backgroundColor: regionColors,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function showEstatalRegionUnits(regionNum) {
+            const box = document.getElementById('estatalRegionDetail');
+            box.classList.remove('hidden');
+            document.getElementById('estatalDetailTitle').textContent = `Unidades de la Región Operativa N° ${regionNum}`;
+            const units = UNITS_CATALOG.filter(u => u.region === regionNum);
+            const unitLabels = [];
+            const unitPcts = [];
+            const unitColors = [];
+
+            document.getElementById('estatalDetailBody').innerHTML = units.map(u => {
+                const st = getUnitStats(u.id);
+                unitLabels.push(u.name.length > 28 ? u.name.slice(0, 28) + '…' : u.name);
+                unitPcts.push(st.globalPct);
+                unitColors.push(st.globalPct < 30 ? '#dc2626' : '#0b5d42');
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold">${u.name}</td>
+                        <td class="p-3 text-slate-500 whitespace-nowrap">${u.level}</td>
+                        <td class="p-3 text-center">${st.total}</td>
+                        <td class="p-3 text-center font-bold ${st.globalPct < 30 ? 'text-red-600' : 'text-imss-green'}">${st.globalPct}%</td>
+                        <td class="p-3 text-center">${st.emoPct}%</td>
+                        <td class="p-3 text-center">${st.presPct}%</td>
+                        <td class="p-3 text-center">${st.rolaPct}%</td>
+                        <td class="p-3 text-center">${st.siesabiPct}%</td>
+                        <td class="p-3 text-right whitespace-nowrap space-x-1">
+                            <button onclick="exportUnitExcelById('${u.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold">Excel</button>
+                            <button onclick="cameFromRole='estatal'; openDirectivo('${u.id}')" class="px-2.5 py-1 rounded-lg bg-imss-green text-white font-bold">Portal →</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Renderizar Gráfica de Cumplimiento por cada Unidad de la región
+            const wrap = document.getElementById('estatalUnitChartWrap');
+            wrap.style.height = Math.max(240, units.length * 24) + 'px';
+            const uCtx = document.getElementById('estatalUnitChart').getContext('2d');
+            if (estatalUnitChartInst) estatalUnitChartInst.destroy();
+            estatalUnitChartInst = new Chart(uCtx, {
+                type: 'bar',
+                data: {
+                    labels: unitLabels,
+                    datasets: [{
+                        label: '% Cumplimiento Global',
+                        data: unitPcts,
+                        backgroundColor: unitColors,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // GENERACIÓN DE LIBRO EXCEL (.xlsx) DE 4 HOJAS POR UNIDAD
+        function buildUnitTableroRows(unit, suffix, label, courseHeaderLine) {
+            const st = getUnitStats(unit.id);
+            const recs = appState.records
+                .filter(r => r.unitId === unit.id && r.suffix === suffix)
+                .sort((a, b) => a.roleLevel - b.roleLevel || a.name.localeCompare(b.name));
+            const uniqueTrained = new Set(recs.map(r => r.name)).size;
+            const pctCap = st.total > 0 ? ((uniqueTrained / st.total) * 100).toFixed(1) : '0.0';
+            const pctFal = st.total > 0 ? (((st.total - uniqueTrained) / st.total) * 100).toFixed(1) : '0.0';
+            const clues = `DFIMB${unit.id.replace('U', '').padStart(7, '0')}`;
+
+            const rows = [
+                [`Tablero de Control para el registro de cursos sobre ${label}, obligatorios para el personal de enfermería en los tres Niveles de Atención`],
+                ['', '', 'Estado:', 'Ciudad de México'],
+                ['', '', 'Establecimiento de Atención Médica:', unit.name, '', 'CLUES:', clues, '', 'Fecha:', new Date().toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })],
+                [],
+                ['', 'Total de Plantilla', st.total, 'Porcentaje'],
+                ['', 'Plantilla capacitada', uniqueTrained, pctCap],
+                ['', 'Plantilla faltante', Math.max(0, st.total - uniqueTrained), pctFal],
+                [],
+                courseHeaderLine,
+                ['NOMBRE DE CURSOS Y CONSTANCIAS'],
+                [
+                    'No.', 'NOMBRE', 'CARGO',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'FECHA DE REALIZACIÓN VIGENTES 2025',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'CONSTANCIAS FECHA 2026',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'enero 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'febrero 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'marzo 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'abril 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'mayo 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'junio 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'julio 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'agosto 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'septiembre 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'octubre 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'noviembre 2027',
+                    'NOMBRE DEL CURSO', 'CONSTANCIA', 'diciembre 2027'
+                ]
+            ];
+
+            // Agrupar por persona y ordenar jerárquicamente (Jefe de Enfermeras hacia abajo)
+            const grouped = new Map();
+            recs.forEach(r => {
+                if (!grouped.has(r.name)) grouped.set(r.name, { name: r.name, roleLabel: r.roleLabel, roleLevel: r.roleLevel, items: [] });
+                grouped.get(r.name).items.push(r);
+            });
+            const people = [...grouped.values()].sort((a, b) => a.roleLevel - b.roleLevel || a.name.localeCompare(b.name));
+
+            people.forEach((p, idx) => {
+                const row = new Array(45).fill('');
+                row[0] = idx + 1;
+                row[1] = p.name;
+                row[2] = p.roleLabel;
+                p.items.forEach(it => {
+                    const yr = (it.date || '').split('-')[0];
+                    const mo = Number((it.date || '').split('-')[1] || 1);
+                    let colStart = 6; // CONSTANCIAS FECHA 2026 (cols G, H, I)
+                    if (yr === '2025') colStart = 3;
+                    else if (yr === '2027') colStart = 9 + (mo - 1) * 3;
+                    row[colStart] = it.course;
+                    row[colStart + 1] = it.link || it.renamedFile;
+                    row[colStart + 2] = it.date;
+                });
+                rows.push(row);
+            });
+
+            return rows;
+        }
+
+        function buildUnitSiesabiRows(unit) {
+            const st = getUnitStats(unit.id);
+            const recs = appState.records
+                .filter(r => r.unitId === unit.id && r.suffix === 'SIESABI')
+                .sort((a, b) => a.roleLevel - b.roleLevel || a.name.localeCompare(b.name));
+            const clues = `DFIMB${unit.id.replace('U', '').padStart(7, '0')}`;
+
+            const grouped = new Map();
+            recs.forEach(r => {
+                if (!grouped.has(r.name)) grouped.set(r.name, { name: r.name, roleLabel: r.roleLabel, roleLevel: r.roleLevel, items: [] });
+                grouped.get(r.name).items.push(r);
+            });
+            const people = [...grouped.values()].sort((a, b) => a.roleLevel - b.roleLevel || a.name.localeCompare(b.name));
+            const trainedAll14 = people.filter(p => p.items.length >= 14).length;
+            const pctCap = st.total > 0 ? ((trainedAll14 / st.total) * 100).toFixed(1) : '0.0';
+            const pctFal = st.total > 0 ? (((st.total - trainedAll14) / st.total) * 100).toFixed(1) : '0.0';
+
+            const rows = [
+                ['Tablero de Control para el registro de cursos obligatorios para el personal de Enfermería'],
+                ['', '', 'Estado:', 'Ciudad de México'],
+                ['', '', 'Establecimiento de Atención Médica:', unit.name, '', 'CLUES:', clues, '', 'Fecha:', new Date().toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })],
+                ['', 'Total de Plantilla', st.total, 'Porcentaje'],
+                ['', 'Plantilla capacitada', trainedAll14, pctCap, '^QUIEN TENGA TODOS LOS CURSOS'],
+                ['', 'Plantilla faltante', Math.max(0, st.total - trainedAll14), pctFal],
+                SIESABI_COURSES,
+                ['Nombre de Cursos Programados'],
+                ['No.', 'Nombre', 'Cargo', ...SIESABI_COURSES]
+            ];
+
+            people.forEach((p, idx) => {
+                const row = new Array(17).fill('');
+                row[0] = idx + 1;
+                row[1] = p.name;
+                row[2] = p.roleLabel;
+                p.items.forEach((it, cIdx) => {
+                    if (cIdx < 14) row[3 + cIdx] = it.date;
+                });
+                rows.push(row);
+            });
+            return rows;
+        }
+
+        function exportUnitExcelById(unitId) {
+            const unit = getUnitById(unitId);
+            if (!unit || !window.XLSX) {
+                showToast('No se pudo generar el libro Excel.', 'error');
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+            const emoRows = buildUnitTableroRows(unit, 'EMO', 'Emergencia Obstétrica', ['', '', '', 'ATENCIÓN INTEGRAL EN LA EMERGENCIA OBSTETRICA', '', '', 'Vigilancia en Salud Publica de Maternidad segura', '', '', 'Acciones Puntuales para la prevención de la mortalidad materna']);
+            const presRows = buildUnitTableroRows(unit, 'PRES', 'Prescripción', ['', '', '', '', '', '', 'Buena practica en la prescripcion']);
+            const rolaRows = buildUnitTableroRows(unit, 'ROLA', 'Rol Ampliado', ['', '', '', '', '', '', '', '', '', 'Laboratorio + internet en tu clinica', '', '', 'Estrategia integral de cuidados paliativos en el IMSS BIENESTAR', '', '', 'Crianza cariñosa']);
+            const sieRows = buildUnitSiesabiRows(unit);
+
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(emoRows), 'EMERGENCIA OBSTETRICA');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(presRows), 'PRESCRIPCION');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rolaRows), 'ROL AMPLIADO');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sieRows), 'SIESABI');
+
+            const safeName = unit.name.replace(/[^A-Za-z0-9]/g, '_').slice(0, 30);
+            XLSX.writeFile(wb, `Tablero_${safeName}.xlsx`);
+            showToast(`Excel descargado: Tablero_${safeName}.xlsx`);
+        }
+
+        function exportDirectorExcelWorkbook() {
+            if (currentUnitId) exportUnitExcelById(currentUnitId);
+        }
+
+        function copyUnitTableroTSV() {
+            const unit = getUnitById(currentUnitId);
+            if (!unit) return;
+            const rows = buildUnitTableroRows(unit, 'EMO', 'Emergencia Obstétrica', ['', '', '', 'ATENCIÓN INTEGRAL EN LA EMERGENCIA OBSTETRICA']);
+            const tsv = rows.map(r => r.join('\t')).join('\n');
+            copyTSV(tsv, 'Tablero copiado para pegar en Google Sheets.');
+        }
+
+        // HISTÓRICO CHART.JS
+        function openChartModal() {
+            document.getElementById('chartModal').classList.remove('hidden');
+            const ctx = document.getElementById('historyChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+                    datasets: [{
+                        label: '% Cumplimiento Global',
+                        data: [18, 26, 35, 42, 54, 62],
+                        borderColor: '#0b5d42',
+                        backgroundColor: 'rgba(11,93,66,0.12)',
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+            });
+        }
+
+        // GESTIÓN DE USUARIOS Y CLAVES (ESTATAL)
+        function openUsersModal() {
+            document.getElementById('cfgEstatalPass').value = appState.auth.estatalPass;
+            document.getElementById('cfgRegionsGrid').innerHTML = Array.from({ length: 14 }, (_, i) => {
+                const r = i + 1;
+                return `
+                    <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2">
+                        <span class="text-[11px] font-bold w-16">Reg. ${r}</span>
+                        <input id="cfgRegPass${r}" value="${appState.auth.regionPasses[r]}" class="flex-1 min-w-0 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono">
+                        <button onclick="saveRegionPass(${r})" class="px-2 py-1 rounded-lg bg-imss-green text-white text-[11px] font-bold">OK</button>
+                    </div>
+                `;
+            }).join('');
+
+            renderCustomUsers();
+            renderCfgUnitsTable();
+            document.getElementById('usersModal').classList.remove('hidden');
+        }
+
+        function saveEstatalPass() {
+            const v = document.getElementById('cfgEstatalPass').value.trim();
+            if (!v) return;
+            appState.auth.estatalPass = v;
+            saveState();
+            showToast('Contraseña Estatal actualizada.');
+        }
+
+        function saveRegionPass(r) {
+            const v = document.getElementById(`cfgRegPass${r}`).value.trim();
+            if (!v) return;
+            appState.auth.regionPasses[r] = v;
+            saveState();
+            exportRegionsPasswordsCSV();
+            showToast(`Clave de Región ${r} actualizada y Excel descargado.`);
+        }
+
+        function saveUnitDirectorPassword(unitId) {
+            const v = document.getElementById(`cfgUnitPass_${unitId}`).value.trim();
+            if (!v) return;
+            appState.auth.unitPasses[unitId] = v;
+            saveState();
+            exportUnitsPasswordsCSV();
+            showToast('Contraseña de unidad actualizada y Excel descargado.');
+        }
+
+        function renderCfgUnitsTable() {
+            document.getElementById('cfgUnitsTableBody').innerHTML = UNITS_CATALOG.map(u => `
+                <tr>
+                    <td class="p-2 whitespace-nowrap">Región ${u.region}</td>
+                    <td class="p-2 whitespace-nowrap">${u.level}</td>
+                    <td class="p-2 font-semibold">${u.name}</td>
+                    <td class="p-2"><input id="cfgUnitPass_${u.id}" value="${getUnitPassword(u)}" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono"></td>
+                    <td class="p-2"><button onclick="saveUnitDirectorPassword('${u.id}')" class="px-2 py-1 rounded-lg bg-imss-green text-white text-[11px] font-bold">Guardar</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function createCustomUser() {
+            const name = document.getElementById('newUsrName').value.trim();
+            const role = document.getElementById('newUsrRole').value;
+            const pass = document.getElementById('newUsrPass').value.trim();
+            if (!name || !pass) return;
+            appState.auth.customUsers.push({ id: 'USR-' + Date.now(), name, role, pass });
+            saveState();
+            document.getElementById('newUsrName').value = '';
+            document.getElementById('newUsrPass').value = '';
+            renderCustomUsers();
+            exportCustomUsersCSV();
+            showToast('Nuevo usuario creado y Excel descargado.');
+        }
+
+        function deleteCustomUser(id) {
+            appState.auth.customUsers = appState.auth.customUsers.filter(u => u.id !== id);
+            saveState();
+            renderCustomUsers();
+        }
+
+        function renderCustomUsers() {
+            const list = appState.auth.customUsers;
+            document.getElementById('customUsersList').innerHTML = list.length === 0
+                ? `<p class="text-slate-400">Sin usuarios personalizados registrados.</p>`
+                : list.map(u => `
+                    <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                        <span><strong>${u.name}</strong> · ${u.role.toUpperCase()} · <span class="font-mono">${u.pass}</span></span>
+                        <button onclick="deleteCustomUser('${u.id}')" class="text-red-600 font-bold">Eliminar</button>
+                    </div>
+                `).join('');
+        }
+
+        // UTILIDADES CSV / TSV
+        function downloadCSV(filename, rows) {
+            const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function copyTSV(tsv, okMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = tsv;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(okMsg);
+            } catch (e) {
+                showToast('No se pudo copiar al portapapeles.', 'error');
+            }
+            ta.remove();
+        }
+
+        function exportUnitsPasswordsCSV() {
+            const rows = [['REGION', 'NIVEL', 'UNIDAD MEDICA', 'CONTRASENA (8 CAR.)']];
+            UNITS_CATALOG.forEach(u => rows.push([`Región Operativa N° ${u.region}`, u.level, u.name, getUnitPassword(u)]));
+            downloadCSV('directorio_unidades_contrasenas.csv', rows);
+        }
+
+        function copyUnitsPasswordsTSV() {
+            const rows = [['REGION', 'NIVEL', 'UNIDAD MEDICA', 'CONTRASENA (8 CAR.)']];
+            UNITS_CATALOG.forEach(u => rows.push([`Región Operativa N° ${u.region}`, u.level, u.name, getUnitPassword(u)]));
+            copyTSV(rows.map(r => r.join('\t')).join('\n'), 'Directorio de 267 unidades copiado para Google Sheets.');
+        }
+
+        function exportRegionsPasswordsCSV() {
+            const rows = [['REGION', 'CONTRASENA']];
+            for (let r = 1; r <= 14; r++) rows.push([`Región Operativa N° ${r}`, appState.auth.regionPasses[r]]);
+            downloadCSV('contrasenas_por_region.csv', rows);
+        }
+
+        function exportCustomUsersCSV() {
+            const rows = [['USUARIO', 'PERFIL', 'CONTRASENA']];
+            appState.auth.customUsers.forEach(u => rows.push([u.name, u.role.toUpperCase(), u.pass]));
+            downloadCSV('nuevos_usuarios_contrasenas.csv', rows);
+        }
+    </script>
+</body>
+</html>
